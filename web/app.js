@@ -56,7 +56,33 @@ function toast(message, bad = false) {
   $("#toasts").append(el);
   setTimeout(() => el.remove(), bad ? 12000 : 5000);
 }
+const android = globalThis.surcoAndroid;
+const androidRequests = new Map();
+let androidRequestId = 0;
+if (android) {
+  android.onmessage = ({ data }) => {
+    const reply = JSON.parse(data);
+    androidRequests.get(reply.id)?.(reply);
+  };
+}
 async function api(path, body) {
+  if (android) {
+    const id = String(++androidRequestId);
+    let timer;
+    try {
+      return await new Promise((resolve, reject) => {
+        timer = setTimeout(() => reject(Error("La consulta tardó demasiado. Inténtalo de nuevo.")), 110000);
+        androidRequests.set(id, (reply) => {
+          if (reply.error) reject(Error(reply.error));
+          else resolve(reply.data);
+        });
+        android.postMessage(JSON.stringify({ id, path, body }));
+      });
+    } finally {
+      clearTimeout(timer);
+      androidRequests.delete(id);
+    }
+  }
   const controller = new AbortController(),
     timer = setTimeout(() => controller.abort(), 110000);
   try {
@@ -310,7 +336,7 @@ function jobOutcome(item) {
       ${item.lyrics ? `<p>Letra: ${esc(item.lyrics)}</p>` : ""}
       ${item.path ? `<div class="path">Archivo: ${esc(item.path)}</div>` : ""}
       ${item.backup ? `<div class="path">Respaldo: ${esc(item.backup)}</div>` : ""}
-      ${needsSession ? "<p>La fuente pidió autenticación. En Ajustes puedes elegir tu navegador con la sesión iniciada y reintentar esta pista.</p>" : ""}
+      ${needsSession ? (android ? "<p>La fuente pidió autenticación. En Android solo están disponibles las pistas que se pueden obtener sin iniciar sesión.</p>" : "<p>La fuente pidió autenticación. En Ajustes puedes elegir tu navegador con la sesión iniciada y reintentar esta pista.</p>") : ""}
     </div>`;
 }
 
@@ -340,7 +366,9 @@ function jobCard(job) {
       <details data-details="${id}">
         <summary>Resultados por canción</summary>
         ${job.items.map(jobOutcome).join("")}
-        <p><a href="/api/report/${encodeURIComponent(job.id)}" download>Guardar informe del álbum</a></p>
+        <p>${android
+          ? `<button data-report="${id}">Guardar informe del álbum</button>`
+          : `<a href="/api/report/${encodeURIComponent(job.id)}" download>Guardar informe del álbum</a>`}</p>
       </details>
     </article>`;
 }
@@ -429,7 +457,7 @@ function settingsView() {
       <form id="settings">
         <div class="field">
           <label for="directory">Carpeta de música</label>
-          <input id="directory" value="${esc(config.directory)}" required>
+          <input id="directory" value="${esc(config.directory)}" ${android ? "readonly" : "required"}>
           <small>Se organizará como Artista / Año - Álbum / Número - Canción.</small>
         </div>
         <div class="field">
@@ -439,13 +467,13 @@ function settingsView() {
             <option value="m4a" ${config.format === "m4a" ? "selected" : ""}>M4A · audio AAC original</option>
           </select>
         </div>
-        <details>
+        ${android ? "" : `<details>
           <summary>Acceso a fuentes que requieren sesión</summary>
           <div class="field">
             <label for="browser">Navegador con tu sesión de YouTube</label>
             <select id="browser">${options}</select>
           </div>
-        </details>
+        </details>`}
         <button class="primary">Guardar ajustes</button>
       </form>
     </div>`;
@@ -559,7 +587,7 @@ document.addEventListener("submit", (e) => {
       const config = {
         directory: $("#directory").value.trim(),
         format: $("#format").value,
-        browser: $("#browser").value,
+        browser: $("#browser")?.value || "",
       };
       await api("/settings", config);
       state.config = config;
@@ -712,6 +740,16 @@ document.addEventListener("click", (e) => {
       }
       return;
     }
+    if (b.dataset.report) {
+      b.disabled = true;
+      try {
+        const { path } = await api("/report/" + b.dataset.report, {});
+        toast(`Informe guardado en ${path}.`);
+      } finally {
+        b.disabled = false;
+      }
+      return;
+    }
     if (b.id === "folder" || b.dataset.folder) {
       await api("/folder", { job_id: b.dataset.folder || null });
       return;
@@ -743,7 +781,8 @@ async function init() {
     }
     if (!data.ready)
       throw Error(
-        "Faltan archivos de Surco. Extrae el ZIP por completo y abre surco.exe desde esa carpeta.",
+        android ? "Faltan componentes de Surco. Vuelve a instalar el APK desde GitHub Releases."
+          : "Faltan archivos de Surco. Extrae el ZIP por completo y abre surco.exe desde esa carpeta.",
       );
     render();
     await poll();

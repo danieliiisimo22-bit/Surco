@@ -7,6 +7,9 @@
 /surco-error.log
 /qa/
 /dist/
+/android/.gradle/
+/android/build/
+/android/local.properties
 __pycache__/
 *.py[cod]
 *.log

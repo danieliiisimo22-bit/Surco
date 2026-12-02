@@ -2,7 +2,7 @@ name: Publicar Surco
 
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', '!v*-android.*']
 
 permissions:
   contents: read

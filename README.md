@@ -1,7 +1,7 @@
 <p align="center"><img src="web/surco.svg" alt="" width="68"></p>
 <h1 align="center">Surco</h1>
 <p align="center">Busca en YouTube Music y añade canciones o álbumes completos a la cola de descargas en MP3 o M4A.</p>
-<p align="center"><strong><a href="../../releases/latest">Descargar para Windows</a></strong> · <a href="#capturas">Capturas</a> · <a href="docs/uso.md">Guía de uso</a> · <a href="docs/compilar.md">Compilar</a></p>
+<p align="center"><strong><a href="../../releases/latest">Descargar para Windows</a></strong> · <a href="../../releases/tag/v1.1.0-android.1">Descargar APK para Android</a> · <a href="#capturas">Capturas</a> · <a href="docs/uso.md">Guía de uso</a> · <a href="docs/compilar.md">Compilar</a></p>
 
 ![Pantalla inicial de Surco con el buscador vacío](docs/screenshots/inicio.webp)
 
@@ -14,6 +14,10 @@
 En **Descargas** puedes ver el progreso, pausar o reintentar pistas y abrir la carpeta de los archivos guardados. **Ajustes** permite cambiar la carpeta y elegir el formato de audio.
 
 En **Letras** puedes buscar una canción y comprobar si YouTube Music ofrece su letra. La **X** de la ventana cierra Surco y pausa la descarga activa.
+
+## Android
+
+El APK es compatible con **Android 10 o posterior** en dispositivos **ARM64 o x86-64**. Busca y selecciona canciones como en Windows. Encuentra el audio MP3 o M4A en **Música → Surco** y los informes en **Descargas → Surco**. Mantén abierta la app mientras descarga. Si Android cierra el proceso, pulsa **Continuar** en **Descargas** al volver. El catálogo y las descargas de Android usan fuentes disponibles sin iniciar sesión.
 
 ## Capturas
 
@@ -58,6 +62,10 @@ powershell -ExecutionPolicy Bypass -File .\Empaquetar.ps1
 
 El script compila el `.exe`, incluye las dependencias y prueba el ZIP antes de guardarlo en `dist/`.
 
+Para compilar Android, usa Linux con JDK 17, Python 3.13, Gradle 8.13, Android SDK 36, NDK r28c, CMake y Ninja. Ejecuta `bash android/build-native.sh` con `ANDROID_NDK_HOME` apuntando al NDK y luego `gradle -p android assembleRelease`. El flujo de GitHub Actions compila y ejecuta pruebas en un emulador. El APK de distribución se firma con `apksigner`.
+
 ## Licencias
 
 La licencia del código propio de Surco está por definir. Los componentes incluidos se distribuyen con sus licencias. Entre las principales están **MIT** para Node.js, Glasswork y ytmusicapi, **PSF v2** para Python, **GPLv3** para la compilación incluida de FFmpeg, **GPL-2.0-or-later** para Mutagen y **Unlicense** para yt-dlp. El ZIP contiene sus avisos y textos de licencia. [Licencias, versiones y fuentes de los componentes](docs/componentes.md)
+
+El APK usa Chaquopy (MIT), una compilación de FFmpeg bajo LGPL, LAME (LGPL) y QuickJS-NG (MIT). Los textos de licencia nativos están en `assets/licencias/` dentro del APK. La publicación de Android incluye las fuentes nativas y el script de compilación.

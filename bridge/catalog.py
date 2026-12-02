@@ -133,9 +133,10 @@ def build_album(browse_id, album, playlist):
 
 
 def client():
-    import truststore
+    if not hasattr(sys, "getandroidapilevel"):
+        import truststore
 
-    truststore.inject_into_ssl()
+        truststore.inject_into_ssl()
     import requests
     from ytmusicapi import YTMusic
     from ytmusicapi.navigation import CAROUSEL, CAROUSEL_TITLE, nav
@@ -473,6 +474,18 @@ def artist_catalog(api, artist_id):
     }
 
 
+def cover_response(url):
+    import requests
+
+    host = urlparse(url).hostname or ""
+    if urlparse(url).scheme != "https" or not any(
+        host == h or host.endswith("." + h)
+        for h in ("ytimg.com", "googleusercontent.com", "ggpht.com")
+    ):
+        raise ValueError("Servidor de portada no reconocido.")
+    return requests.get(url, timeout=20)
+
+
 def main(request):
     op = request["op"]
     if op == "inspect":
@@ -483,16 +496,9 @@ def main(request):
         import truststore
 
         truststore.inject_into_ssl()
-        import requests
         from PIL import Image
 
-        host = urlparse(request["url"]).hostname or ""
-        if not any(
-            host == h or host.endswith("." + h)
-            for h in ("ytimg.com", "googleusercontent.com", "ggpht.com")
-        ):
-            raise ValueError("Servidor de portada no reconocido.")
-        r = requests.get(request["url"], timeout=20)
+        r = cover_response(request["url"])
         r.raise_for_status()
         Image.open(io.BytesIO(r.content)).convert("RGB").save(request["path"], "JPEG")
         return {"ok": True}
