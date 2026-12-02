@@ -35,8 +35,29 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;28.2.13676358'
           log-accepted-android-sdk-licenses: false
+      - name: Comprobar la configuración de Gradle
+        run: gradle -p android --console=plain --info help
+      - name: Restaurar componentes nativos
+        id: native
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            android/build/native/assets
+            android/build/native/downloads
+            android/build/native/jniLibs
+          key: surco-android-ndk-28.2-${{ hashFiles('android/build-native.sh') }}
       - name: Compilar FFmpeg, LAME y QuickJS
+        if: steps.native.outputs.cache-hit != 'true'
         run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358" bash android/build-native.sh
+      - name: Guardar componentes nativos
+        if: steps.native.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            android/build/native/assets
+            android/build/native/downloads
+            android/build/native/jniLibs
+          key: ${{ steps.native.outputs.cache-primary-key }}
       - name: Compilar los APK de distribución y pruebas
         run: gradle -p android --console=plain assembleRelease assembleDebug assembleDebugAndroidTest
       - name: Habilitar aceleración del emulador
