@@ -1,7 +1,7 @@
 <p align="center"><img src="web/surco.svg" alt="" width="68"></p>
 <h1 align="center">Surco</h1>
 <p align="center">Busca en YouTube Music y añade canciones o álbumes completos a la cola de descargas en MP3 o M4A.</p>
-<p align="center"><strong><a href="../../releases/latest">Descargar para Windows</a></strong> · <a href="../../releases/tag/v1.1.0-android.1">Descargar APK para Android</a> · <a href="#capturas">Capturas</a> · <a href="docs/uso.md">Guía de uso</a> · <a href="docs/compilar.md">Compilar</a></p>
+<p align="center"><strong><a href="../../releases/download/v1.1.1/Surco-1.1.1-windows-x64.zip">Descargar para Windows</a></strong> · <a href="../../releases/download/v1.1.1/Surco-1.1.1-android.apk">Descargar APK para Android</a> · <a href="#capturas">Capturas</a> · <a href="docs/uso.md">Guía de uso</a> · <a href="docs/compilar.md">Compilar</a></p>
 
 ![Pantalla inicial de Surco con el buscador vacío](docs/screenshots/inicio.webp)
 
@@ -11,7 +11,7 @@
 2. Haz clic derecho sobre el ZIP, elige **Extraer todo** y abre `surco.exe` en la carpeta extraída. La ventana de Surco usa Microsoft Edge o Google Chrome.
 3. Busca un **artista**, un **álbum** o pega un **enlace de álbum de YouTube Music**. Marca las pistas que quieras o usa **Seleccionar álbum completo** y pulsa **Descargar selección**.
 
-En **Descargas** puedes ver el progreso, pausar o reintentar pistas y abrir la carpeta de los archivos guardados. **Ajustes** permite cambiar la carpeta y elegir el formato de audio.
+Pulsa **Inicio** o el logotipo de Surco para volver al buscador sin perder las canciones seleccionadas. En **Descargas** puedes ver el progreso, pausar o reintentar pistas y abrir la carpeta de los archivos guardados. **Ajustes** permite cambiar la carpeta y elegir el formato de audio.
 
 En **Letras** puedes buscar una canción y comprobar si YouTube Music ofrece su letra. La **X** de la ventana cierra Surco y pausa la descarga activa.
 

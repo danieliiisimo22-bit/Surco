@@ -52,6 +52,75 @@ function context() {
   c.listeners = listeners;
   return c;
 }
+function click(c, dataset) {
+  c.listeners.click({ target: { closest: () => ({ dataset }) } });
+}
+
+test("Inicio exits album and artist without losing the basket or jobs", () => {
+  const c = context();
+  vm.runInContext(`
+    state.artist = { songs: [], releases: [] };
+    state.album = { tracks: [] };
+    state.query = 'old';
+    state.searched = true;
+    state.jobs = [{ status: 'running' }];
+    selection('a', 'album').songs.set('1', 'first');
+  `, c);
+  click(c, { page: "albums" });
+  assert.ok(vm.runInContext(
+    "!state.artist && !state.album && !state.searched && !state.query && basketSize() === 1 && state.jobs[0].status === 'running'", c));
+  assert.match(vm.runInContext("$('#main').innerHTML", c), /Buscar música/);
+});
+
+test("album back returns to artist and then to the same search", () => {
+  const c = context();
+  vm.runInContext(`
+    state.artist = { title: 'Artist', songs: [], releases: [] };
+    state.album = { tracks: [] };
+    state.query = 'rock';
+    state.searched = true;
+  `, c);
+  assert.match(vm.runInContext("albumsView()", c), /Volver al artista/);
+  click(c, { action: "back" });
+  assert.ok(vm.runInContext("!state.album && state.artist.title === 'Artist'", c));
+  click(c, { action: "artist-back" });
+  assert.ok(vm.runInContext("!state.artist && state.query === 'rock'", c));
+});
+
+test("Inicio invalidates a pending album even within the same page", async () => {
+  const c = context();
+  vm.runInContext("api = () => new Promise(r => globalThis.finish = r); globalThis.pending = openAlbum('a')", c);
+  click(c, { page: "albums" });
+  c.finish({ tracks: [] });
+  await c.pending;
+  assert.ok(vm.runInContext("!state.album && !state.busy", c));
+});
+
+test("finishing a queue request does not replace settings or discard edits", async () => {
+  const c = context();
+  vm.runInContext(`
+    toast = () => {};
+    selection('a','Album').songs.set('v', 'Song');
+    api = p => p === '/albums/a' ? new Promise(r => globalThis.finish = r) : Promise.resolve([]);
+    globalThis.pending = downloadBasket();
+  `, c);
+  click(c, { page: "settings" });
+  vm.runInContext("$('#main').innerHTML = 'edited'", c);
+  c.finish({ id: "a", tracks: [{ number: 1, video_id: "v" }] });
+  await c.pending;
+  assert.equal(vm.runInContext("state.page", c), "settings");
+  assert.equal(vm.runInContext("$('#main').innerHTML", c), "edited");
+  assert.equal(vm.runInContext("basketSize()", c), 0);
+});
+
+test("403 remains visible and is not presented as a successful transfer", () => {
+  const c = context();
+  const html = vm.runInContext("jobOutcome({track:{}, status:'error', detail:'HTTP Error 403: Forbidden'})", c);
+  assert.match(html, /HTTP Error 403/);
+  assert.match(html, /denegó el acceso/);
+  assert.doesNotMatch(html, /Guardada/);
+});
+
 test("old search cannot replace a newer album request", async () => {
   const c = context();
   await vm.runInContext(

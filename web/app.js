@@ -288,7 +288,7 @@ function trackRow(track, album) {
 
 function albumView(album) {
   const versions = album.other_versions || [];
-  return `<button class="subtle back" data-action="back">← Volver a resultados</button>
+  return `<button class="subtle back" data-action="back">← ${state.artist ? "Volver al artista" : "Volver a resultados"}</button>
     <section class="album-top">${cover(album)}<div>
       <h1>${esc(album.title)}</h1>
       <p class="muted">${[album.artist, album.year, `${album.tracks.length} pistas`].filter(Boolean).map(esc).join(" · ")}</p>
@@ -327,6 +327,7 @@ function syncAlbumSelection() {
 
 function jobOutcome(item) {
   const error = item.status === "error";
+  const denied = error && /HTTP (?:Error )?403\b/i.test(item.detail);
   const needsSession = error && /sign in|log in|bot|cookies/i.test(item.detail);
   return `
     <div class="outcome">
@@ -334,6 +335,7 @@ function jobOutcome(item) {
       <p><span class="status ${error ? "attention" : ""}">${esc(label[item.status] || item.status)}</span>
         · ${esc(item.detail || "En espera")}</p>
       ${item.lyrics ? `<p>Letra: ${esc(item.lyrics)}</p>` : ""}
+      ${denied ? "<p>La fuente denegó el acceso al audio. Comprueba que puedas reproducir esta edición en la sesión elegida antes de reintentar.</p>" : ""}
       ${item.path ? `<div class="path">Archivo: ${esc(item.path)}</div>` : ""}
       ${item.backup ? `<div class="path">Respaldo: ${esc(item.backup)}</div>` : ""}
       ${needsSession ? (android ? "<p>La fuente pidió autenticación. En Android solo están disponibles las pistas que se pueden obtener sin iniciar sesión.</p>" : "<p>La fuente pidió autenticación. En Ajustes puedes elegir tu navegador con la sesión iniciada y reintentar esta pista.</p>") : ""}
@@ -531,6 +533,7 @@ async function openAlbum(id) {
   state.error = "";
   $("#main").innerHTML =
     '<button class="subtle" data-action="back">← Volver</button><p role="status">Abriendo la lista de audio del álbum…</p>';
+  globalThis.scrollTo?.(0, 0);
   try {
     const a = await api("/albums/" + encodeURIComponent(id));
     if (serial !== state.request || state.page !== "albums") return;
@@ -610,6 +613,7 @@ function planDownload(album, entry) {
 
 async function downloadBasket() {
   if (state.queueing || !state.basket.size) return;
+  const origin = state.request;
   state.queueing = true;
   state.error = "";
   render();
@@ -640,17 +644,25 @@ async function downloadBasket() {
       }
     }
     if (failures.length) {
-      state.error = failures.join("\n");
-      if (state.page !== "albums") toast(state.error, true);
+      const message = failures.join("\n");
+      if (state.page === "albums" && origin === state.request) state.error = message;
+      else toast(message, true);
     } else {
-      state.album = null;
-      state.page = "jobs";
+      if (origin === state.request) {
+        state.album = null;
+        state.page = "jobs";
+        globalThis.scrollTo?.(0, 0);
+      }
       toast("Selección añadida a descargas.");
       await poll();
     }
   } finally {
     state.queueing = false;
-    render();
+    if (origin === state.request || (state.page === "albums" && !state.busy)) {
+      const query = $("#query");
+      if (query && !state.album && !state.artist) state.query = query.value ?? state.query;
+      render();
+    }
   }
 }
 
@@ -687,11 +699,20 @@ document.addEventListener("click", (e) => {
       state.request++;
       state.busy = false;
       state.page = b.dataset.page;
+      if (state.page === "albums") {
+        Object.assign(state, {
+          album: null, artist: null, artists: [], results: [],
+          searched: false, query: "", error: "",
+        });
+      }
       render();
+      globalThis.scrollTo?.(0, 0);
+      if (state.page === "albums") $("#query")?.focus?.({ preventScroll: true });
       if (state.page === "jobs") await poll();
       return;
     }
     if (b.dataset.artist) {
+      globalThis.scrollTo?.(0, 0);
       await openArtist(b.dataset.artist);
       return;
     }
@@ -702,10 +723,13 @@ document.addEventListener("click", (e) => {
       return;
     }
     if (b.dataset.action === "artist-back") {
+      state.request++;
+      state.busy = false;
       state.artist = null;
       state.error = "";
       render();
-      $("#query")?.focus();
+      globalThis.scrollTo?.(0, 0);
+      $("#query")?.focus?.({ preventScroll: true });
       return;
     }
     if (b.dataset.album) {
@@ -718,7 +742,8 @@ document.addEventListener("click", (e) => {
       state.album = null;
       state.error = "";
       render();
-      $("#query")?.focus();
+      globalThis.scrollTo?.(0, 0);
+      (state.artist ? $('[data-action="artist-back"]') : $("#query"))?.focus?.({ preventScroll: true });
       return;
     }
     if (b.id === "download") {

@@ -349,10 +349,20 @@ def tag(request):
     )
 
 
+def read_album(api, bid):
+    try:
+        return api.get_album(bid)
+    except KeyError as exc:
+        raise ValueError(
+            "El catálogo no devolvió la ficha de esta edición. "
+            "Busca el álbum por nombre y comprueba el año y las pistas."
+        ) from exc
+
+
 def search_catalog(api, query):
     if query.startswith("https://"):
         bid = resolve_id(api, query)
-        return {"artists": [], "releases": [dict(compact(api.get_album(bid)), id=bid)]}
+        return {"artists": [], "releases": [dict(compact(read_album(api, bid)), id=bid)]}
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         artists = pool.submit(api.search, query, filter="artists", limit=12)
@@ -516,7 +526,7 @@ def main(request):
         return search_lyrics(api, request["q"])
     if op == "album":
         bid = resolve_id(api, request["id"])
-        a = api.get_album(bid)
+        a = read_album(api, bid)
         playlist = a.get("audioPlaylistId", "")
         if not playlist.startswith("OLAK5uy_"):
             raise ValueError(

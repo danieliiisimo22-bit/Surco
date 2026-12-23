@@ -134,6 +134,10 @@ input[type="checkbox"] {
   }
 }
 .topbar {
+  position: sticky;
+  top: 8px;
+  z-index: 10;
+  background-color: rgb(26 18 40 / 94%);
   max-width: var(--frame);
   width: calc(100% - 48px);
   margin: 24px auto 0;
@@ -566,7 +570,13 @@ select {
 .toast.bad {
   background: #493129;
 }
-@media (max-width: 680px) {
+html {
+  scroll-padding-top: 90px;
+}
+@media (max-width: 820px) {
+  html {
+    scroll-padding-top: 132px;
+  }
   .topbar {
     width: calc(100% - 24px);
     margin-top: 12px;
@@ -579,11 +589,20 @@ select {
     width: 100%;
   }
   nav button {
-    flex: 1;
+    flex: 1 0 auto;
     min-width: 0;
     padding-inline: 4px;
     font-size: 0.91rem;
   }
+}
+@media (max-width: 360px) {
+  nav button {
+    gap: 2px;
+    font-size: 0.8rem;
+    padding-inline: 1px;
+  }
+}
+@media (max-width: 680px) {
   main {
     width: calc(100% - 32px);
     min-height: calc(100vh - 190px);

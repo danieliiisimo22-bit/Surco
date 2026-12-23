@@ -18,6 +18,16 @@ sys.path.insert(0, str(ROOT / "bridge"))
 import catalog
 
 
+class AlbumLookupTests(unittest.TestCase):
+    def test_missing_album_does_not_expose_raw_response(self):
+        api = Mock()
+        api.get_album.side_effect = KeyError("contents: trackingParams")
+        with self.assertRaisesRegex(ValueError, "Busca el álbum") as caught:
+            catalog.read_album(api, "old")
+        self.assertNotIn("trackingParams", str(caught.exception))
+        api.get_album.assert_called_once_with("old")
+
+
 class ArtistTests(unittest.TestCase):
     def test_untitled_video_carousel_keeps_artist_releases(self):
         from ytmusicapi import YTMusic

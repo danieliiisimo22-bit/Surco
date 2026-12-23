@@ -10,6 +10,8 @@ La primera vez que abres Surco con tu usuario de Windows, el buscador y el histo
 
 ## Encontrar y guardar canciones
 
+Pulsa **Inicio** o el logotipo para comenzar otra búsqueda sin perder la selección. Usa **Volver al artista** o **Volver a resultados** para regresar a la vista anterior.
+
 1. Escribe el nombre de un artista o álbum y pulsa **Buscar**. También puedes pegar un enlace de álbum de YouTube Music.
 2. Si abres un artista, elige **Canciones**, **Álbumes** o **Sencillos y EP**. En la ficha de un álbum aparecen las pistas de esa edición. Usa **Otras ediciones** cuando el catálogo ofrezca variantes.
 3. Marca las canciones que quieras, incluso de distintos álbumes. Usa **Seleccionar álbum completo** para marcar todas las pistas disponibles de la edición abierta. Puedes volver a los resultados y marcar otros álbumes antes de enviar la selección.
